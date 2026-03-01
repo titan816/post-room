@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>郵館訂房開放時間計算器</title>
+    <style>
+        :root {
+            --primary-color: #4A6741; /* 森林綠 */
+            --bg-color: #F9F7F2;     /* 米色 */
+            --text-color: #333;
+            --accent-color: #E67E22;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #DDD;
+            border-radius: 10px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .result-card {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background-color: #F0F4EF;
+            border-radius: 15px;
+            display: none;
+        }
+
+        .calendar-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 15px;
+            background-color: white;
+            color: var(--primary-color);
+            text-decoration: none;
+            border: 1px solid var(--primary-color);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .footer-links {
+            margin-top: 2rem;
+            font-size: 0.85rem;
+        }
+
+        .footer-links a {
+            color: #888;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary-color);
+        }
+
+        .days-list {
+            text-align: left;
+            margin-top: 10px;
+        }
+
+        .day-item {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #CCC;
+        }
+
+        .day-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌲 郵館訂房計算器</h1>
+    
+    <div id="input-form">
+        <div class="input-group">
+            <label for="checkin-date">入住日期 (第一天)</label>
+            <input type="date" id="checkin-date">
+        </div>
+
+        <div class="input-group">
+            <label for="stay-days">連續入住天數</label>
+            <input type="number" id="stay-days" value="1" min="1" max="10">
+        </div>
+
+        <button onclick="calculate()">計算開放時間</button>
+    </div>
+
+    <div id="result" class="result-card">
+        <div id="result-content"></div>
+        <button style="margin-top:15px; background-color:#888;" onclick="resetForm()">再算一次</button>
+    </div>
+
+    <div class="footer-links">
+        <a href="https://titan816.github.io/">🏠 回到首頁</a>
+    </div>
+</div>
+
+<script>
+    // 限制不能選擇過去的日期
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('checkin-date').setAttribute('min', today);
+
+    function calculate() {
+        const dateInput = document.getElementById('checkin-date').value;
+        const stayDays = parseInt(document.getElementById('stay-days').value);
+        
+        if (!dateInput) {
+            alert('請選擇入住日期');
+            return;
+        }
+
+        const checkInDate = new Date(dateInput);
+        const resultContent = document.getElementById('result-content');
+        let html = '<div class="days-list">';
+
+        for (let i = 0; i < stayDays; i++) {
+            // 計算每一天入住日
+            let currentCheckIn = new Date(checkInDate);
+            currentCheckIn.setDate(checkInDate.getDate() + i);
+            
+            // 規則：提前 60 天
+            let openDate = new Date(currentCheckIn);
+            openDate.setDate(currentCheckIn.getDate() - 60);
+
+            const openDateStr = openDate.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' });
+            const checkInStr = currentCheckIn.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' });
+
+            // Google 行事曆連結設定
+            // 設定提醒時間為 19:50 至 20:05 (15分鐘的事件)
+            const year = openDate.getFullYear();
+            const month = String(openDate.getMonth() + 1).padStart(2, '0');
+            const day = String(openDate.getDate()).padStart(2, '0');
+            
+            const startTime = `${year}${month}${day}T195000`;
+            const endTime = `${year}${month}${day}T200500`;
+            
+            const eventTitle = encodeURIComponent(`搶房提醒：${checkInStr}入住郵館`);
+            const details = encodeURIComponent(`今日 20:00 開放 ${checkInStr} 的訂房，請提前準備。`);
+            
+            const gCalUrl = `https://www.google.com/calendar/render?action=TEMPLATE&text=${eventTitle}&dates=${startTime}/${endTime}&details=${details}&sf=true&output=xml`;
+
+            html += `
+                <div class="day-item">
+                    <strong>${checkInStr} 的入住日</strong><br>
+                    📅 請於 <b>${openDateStr} 20:00</b> 訂房
+                    <a href="${gCalUrl}" target="_blank" class="calendar-link">⏰ 加入 19:50 搶房提醒</a>
+                </div>
+            `;
+        }
+
+        html += '</div>';
+        resultContent.innerHTML = html;
+        document.getElementById('input-form').style.display = 'none';
+        document.getElementById('result').style.display = 'block';
+    }
+
+    function resetForm() {
+        document.getElementById('input-form').style.display = 'block';
+        document.getElementById('result').style.display = 'none';
+        document.getElementById('checkin-date').value = '';
+        document.getElementById('stay-days').value = '1';
+    }
+</script>
+
+</body>
+</html>
